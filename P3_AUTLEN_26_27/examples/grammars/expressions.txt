@@ -1,0 +1,8 @@
+# Expresiones con suma, producto y paréntesis; el primer no terminal es el axioma.
+E -> TX
+X -> +E
+X ->
+T -> iY
+T -> (E)
+Y -> *T
+Y ->

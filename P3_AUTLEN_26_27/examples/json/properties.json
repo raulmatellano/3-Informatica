@@ -1,0 +1,29 @@
+[
+  {
+    "propertyCode": "97140896",
+    "price": 175000.0,
+    "size": 48.0,
+    "rooms": 1,
+    "bathrooms": 1,
+    "municipality": "Madrid",
+    "propertyType": "penthouse"
+  },
+  {
+    "propertyCode": "109880810",
+    "price": 1350000.0,
+    "size": 137.0,
+    "rooms": 3,
+    "bathrooms": 2,
+    "municipality": "Madrid",
+    "propertyType": "flat"
+  },
+  {
+    "propertyCode": "107600968",
+    "price": 1500000.0,
+    "size": 105.0,
+    "rooms": 2,
+    "bathrooms": 2,
+    "municipality": "Madrid",
+    "propertyType": "flat"
+  }
+]

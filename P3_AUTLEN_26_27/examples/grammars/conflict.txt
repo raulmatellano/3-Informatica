@@ -1,0 +1,4 @@
+# Conflicto FIRST/FOLLOW en A con anticipación a.
+S -> Aa
+A -> a
+A ->

@@ -1,0 +1,32 @@
+[
+  {
+    "_id": "862",
+    "title": "Toy Story",
+    "original_title": "Toy Story",
+    "genres": "[{'id': 16, 'name': 'Animation'}, {'id': 35, 'name': 'Comedy'}, {'id': 10751, 'name': 'Family'}]",
+    "budget": "30000000",
+    "vote_average": "7.7",
+    "vote_count": "5415",
+    "adult": "False"
+  },
+  {
+    "_id": "8844",
+    "title": "Jumanji",
+    "original_title": "Jumanji",
+    "genres": "[{'id': 12, 'name': 'Adventure'}, {'id': 14, 'name': 'Fantasy'}, {'id': 10751, 'name': 'Family'}]",
+    "budget": "65000000",
+    "vote_average": "6.9",
+    "vote_count": "2413",
+    "adult": "False"
+  },
+  {
+    "_id": "15602",
+    "title": "Grumpier Old Men",
+    "original_title": "Grumpier Old Men",
+    "genres": "[{'id': 10749, 'name': 'Romance'}, {'id': 35, 'name': 'Comedy'}]",
+    "budget": "0",
+    "vote_average": "6.5",
+    "vote_count": "92",
+    "adult": "False"
+  }
+]
