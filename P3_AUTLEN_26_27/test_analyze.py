@@ -1,3 +1,5 @@
+# Autores: Raúl Matellano  y Jorge Palomino
+
 import unittest
 
 from src.grammar import Grammar, LL1Table, ParseTree, SyntaxError

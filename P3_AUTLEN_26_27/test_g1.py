@@ -1,4 +1,6 @@
 """Tests públicos E5. Añadid vuestros propios casos."""
+# Autores: Raúl Matellano  y Jorge Palomino
+
 import unittest
 from src.g1_parser import parser
 

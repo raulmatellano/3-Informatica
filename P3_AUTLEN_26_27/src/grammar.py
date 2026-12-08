@@ -1,3 +1,5 @@
+# Autores: Raúl Matellano  y Jorge Palomino 
+
 from __future__ import annotations
 
 from collections import deque
@@ -65,7 +67,6 @@ class Grammar:
         self.productions = productions
         self.axiom = axiom
 
-        # Cachés para no recalcular PRIMERO y SIGUIENTE varias veces
         self._first_cache: Optional[Dict[str, set[str]]] = None
         self._follow_cache: Optional[Dict[str, set[str]]] = None
 
@@ -83,10 +84,6 @@ class Grammar:
         sequence: str,
         first_nt: Dict[str, set[str]],
     ) -> set[str]:
-        """
-        Calcula el conjunto PRIMERO de una secuencia de símbolos (ej. 'TX' o 'Y+i')
-        a partir de los conjuntos PRIMERO ya conocidos de los no terminales.
-        """
         if sequence == "":
             return {""}
 
@@ -109,10 +106,6 @@ class Grammar:
         return result
 
     def _build_first_sets(self) -> Dict[str, set[str]]:
-        """
-        Calcula el conjunto PRIMERO de todos los no terminales mediante pasadas
-        sucesivas hasta que ningún conjunto cambie.
-        """
         first_nt: Dict[str, set[str]] = {nt: set() for nt in self.non_terminals}
 
         changed = True
@@ -128,10 +121,6 @@ class Grammar:
         return first_nt
 
     def _build_follow_sets(self) -> Dict[str, set[str]]:
-        """
-        Calcula el conjunto SIGUIENTE de todos los no terminales mediante pasadas
-        sucesivas hasta que ningún conjunto cambie.
-        """
         if self._first_cache is None:
             self._first_cache = self._build_first_sets()
 
@@ -321,37 +310,30 @@ class LL1Table:
         Raises:
             SyntaxError: if the input string is not syntactically correct.
         """
-        # 1. El símbolo inicial debe ser un no terminal válido de la tabla
         if start not in self.non_terminals:
             raise ValueError(f"Start symbol {start!r} is not a non-terminal.")
 
-        # 2. La entrada debe acabar con exactamente un '$' y no tener más '$' dentro
         if not input_string.endswith("$") or input_string.count("$") != 1:
             raise SyntaxError("Input string must end with a single '$' marker.")
 
-        # 3. Todos los caracteres de la entrada deben existir en las columnas de la tabla
         for ch in input_string:
             if ch not in self.terminals:
                 raise SyntaxError(f"Unknown terminal symbol {ch!r} in input.")
 
-        # 4. Preparamos la raíz del árbol y la pila con ('$', None) en el fondo y (start, root) encima
         root = ParseTree(start)
         stack: List[tuple[str, Optional[ParseTree]]] = [("$", None), (start, root)]
         pos = 0
 
-        # 5. Bucle principal de análisis descendente
         while stack:
             top_symbol, top_node = stack.pop()
             current_char = input_string[pos]
 
             if top_symbol == "$":
-                # Solo aceptamos si también hemos llegado al '$' final de la entrada
                 if current_char == "$":
                     return root
                 raise SyntaxError("Unexpected trailing input after end marker.")
 
             elif top_symbol in self.terminals:
-                # Si la cima es un terminal, debe coincidir con el carácter actual
                 if top_symbol == current_char:
                     pos += 1
                 else:
@@ -360,7 +342,6 @@ class LL1Table:
                     )
 
             else:
-                # Si la cima es un no terminal, consultamos la regla en la tabla
                 production = self.cells[top_symbol].get(current_char)
                 if production is None:
                     raise SyntaxError(
@@ -369,13 +350,10 @@ class LL1Table:
 
                 assert top_node is not None
                 if production == "":
-                    # Producción vacía: colgamos un único hijo "" y no apilamos nada
                     top_node.add_children([ParseTree("")])
                 else:
-                    # Creamos los hijos de izquierda a derecha para el árbol...
                     children = [ParseTree(sym) for sym in production]
                     top_node.add_children(children)
-                    # ...pero los apilamos en orden inverso para procesar primero el de la izquierda
                     for sym, child in reversed(list(zip(production, children))):
                         stack.append((sym, child))
 

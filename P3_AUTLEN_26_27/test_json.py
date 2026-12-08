@@ -1,4 +1,6 @@
 """Tests públicos E6.1/E6.2: valores, tipos, estructuras y errores."""
+# Autores: Raúl Matellano  y Jorge Palomino
+
 import unittest
 from src.json_parser import parser
 
