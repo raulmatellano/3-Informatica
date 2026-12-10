@@ -2,13 +2,19 @@
     ip.py
     
     Funciones necesarias para implementar el nivel IP
-    Autor: Javier Ramos <javier.ramos@uam.es>
+    Autor: Jorge Palomino y Raul Matellano
     2022 EPS-UAM
 '''
 from ethernet import *
 from arp import *
+
 from fcntl import ioctl
 import subprocess
+import struct
+import socket
+import logging
+
+
 SIOCGIFMTU = 0x8921
 SIOCGIFNETMASK = 0x891b
 #Diccionario de protocolos. Las claves con los valores numéricos de protocolos de nivel superior a IP
@@ -68,7 +74,7 @@ def getNetmask(interface):
         Retorno: Entero de 32 bits con el valor de la máscara de red
     '''
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    ip = fcntl.ioctl(
+    ip = ioctl(
         s.fileno(),
        SIOCGIFNETMASK,
         struct.pack('256s', (interface[:15].encode('utf-8')))
@@ -86,9 +92,10 @@ def getDefaultGW(interface):
         Retorno: Entero de 32 bits con la IP del gateway
     '''
     p = subprocess.Popen(['ip r | grep default | awk \'{print $3}\''], stdout=subprocess.PIPE, shell=True)
-    dfw = p.stdout.read().decode('utf-8')
-    print(dfw)
-    return struct.unpack('!I',socket.inet_aton(dfw))[0]
+    dfw = p.stdout.read().decode('utf-8').strip()
+    if not dfw:
+      return 0
+    return struct.unpack('!I', socket.inet_aton(dfw))[0]
 
 
 
@@ -121,6 +128,33 @@ def process_IP_datagram(us,header,data,srcMac):
             -srcMac: MAC origen de la trama Ethernet que se ha recibido
         Retorno: Ninguno
     '''
+    ver_ihl, tos, total_len, ipid, flags_offset, ttl, protocol, checksum, srcIP, dstIP = struct.unpack('!BBHHHBBHII', data[:IP_MIN_HLEN])
+
+    ihl = ver_ihl & 0x0F
+    header_len = ihl * 4
+
+    if chksum(data[:header_len]) != 0:
+        return
+
+    df = (flags_offset & 0x4000) >> 14
+    mf = (flags_offset & 0x2000) >> 13
+    offset = (flags_offset & 0x1FFF) * 8
+
+    srcIP_str = socket.inet_ntoa(struct.pack('!I', srcIP))
+    dstIP_str = socket.inet_ntoa(struct.pack('!I', dstIP))
+
+    logging.debug(
+        f'IP - Longitud cabecera: {header_len}, ToS: {tos}, IPID: {ipid}, '
+        f'DF: {df}, MF: {mf}, Offset: {offset}, TTL: {ttl}, Protocolo: {protocol}, '
+        f'IP origen: {srcIP_str}, IP destino: {dstIP_str}'
+    )
+
+    if offset != 0:
+        return
+
+    if protocol in protocols:
+        payload = data[header_len:total_len]
+        protocols[protocol](us, header, payload, srcIP)
 
 
 
@@ -147,9 +181,10 @@ def registerIPProtocol(callback,protocol):
             -protocol: valor del campo protocolo de IP para el cuál se quiere registrar una función de callback.
         Retorno: Ninguno 
     '''
+    protocols[protocol] = callback
 
 def initIP(interface,opts=None):
-    global myIP, MTU, netmask, defaultGW,ipOpts
+    global myIP, MTU, netmask, defaultGW,ipOpts,IPID
     '''
         Nombre: initIP
         Descripción: Esta función inicializará el nivel IP. Esta función debe realizar, al menos, las siguientes tareas:
@@ -167,6 +202,16 @@ def initIP(interface,opts=None):
             -opts: array de bytes con las opciones a nivel IP a incluir en los datagramas o None si no hay opciones a añadir
         Retorno: True o False en función de si se ha inicializado el nivel o no
     '''
+    if initARP(interface) != 0:
+        return False
+    myIP = getIP(interface)
+    MTU = getMTU(interface)
+    netmask = getNetmask(interface)
+    defaultGW = getDefaultGW(interface)
+    ipOpts = opts
+    registerEthCallback(process_IP_datagram, 0x0800)
+    IPID = 4
+    return True
 
 def sendIPDatagram(dstIP,data,protocol):
     global IPID
@@ -193,7 +238,61 @@ def sendIPDatagram(dstIP,data,protocol):
         Retorno: True o False en función de si se ha enviado el datagrama correctamente o no
           
     '''
-    ip_header = bytes()
+    opts = ipOpts if ipOpts is not None else b''
+    while len(opts) % 4 != 0:
+        opts += b'\x00'
+    if len(opts) > IP_MAX_HLEN - IP_MIN_HLEN:
+        return False
 
+    header_len = IP_MIN_HLEN + len(opts)
+    ihl = header_len // 4
+
+    if (dstIP & netmask) == (myIP & netmask):
+        next_hop_ip = dstIP
+    else:
+        next_hop_ip = defaultGW
+
+    dstMAC = ARPResolution(next_hop_ip)
+    if dstMAC is None:
+        return False
+    max_payload = MTU - header_len
+    frag_size = (max_payload // 8) * 8
+    if frag_size <= 0:
+        return False
+
+    ver_ihl = (4 << 4) | ihl
+    tos = 0
+    ttl = 64  
+    offset = 0
+    while offset < len(data) or (len(data) == 0 and offset == 0):
+        chunk = data[offset : offset + frag_size]
+        mf = 1 if (offset + frag_size) < len(data) else 0
+        flags_offset = (mf << 13) | (offset // 8)
+        total_len = header_len + len(chunk)
+
+        header_tmp = struct.pack(
+            '!BBHHHBBHII',
+            ver_ihl, tos, total_len, IPID, flags_offset,
+            ttl, protocol, 0, myIP, dstIP
+        ) + opts
+        checksum = chksum(header_tmp)
+
+        ip_header = (
+            struct.pack('!BBHHHBB', ver_ihl, tos, total_len, IPID, flags_offset, ttl, protocol)
+            + struct.pack('H', checksum)
+            + struct.pack('!II', myIP, dstIP)
+            + opts
+        )
+
+        datagram = ip_header + chunk
+        if sendEthernetFrame(datagram, len(datagram), 0x0800, dstMAC) != 0:
+            return False
+
+        offset += frag_size
+        if len(data) == 0:
+            break
+
+    IPID = (IPID + 1) & 0xFFFF
+    return True
 
 
