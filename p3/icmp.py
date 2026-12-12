@@ -52,7 +52,7 @@ def process_ICMP_message(us,header,data,srcIp):
     if chksum(data) != 0:
         return
     icmp_type, icmp_code = struct.unpack('!BB', data[:2])
-    logging.debug(f'ICMP - Tipo: {icmp_type}, Subtipo: {icmp_code}')
+    logging.debug(f'ICMP - Type: {icmp_type}, Code: {icmp_code}')
     
     if icmp_type == ICMP_ECHO_REQUEST_TYPE:
         icmp_id, icmp_seqnum = struct.unpack('!HH', data[4:8])
