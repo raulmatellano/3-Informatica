@@ -1,0 +1,24 @@
+Autores: Raul Matellano y Jorge Palomino
+
+Archivos entregados:
+
+practica3.py
+ethernet.py
+arp.py
+ip.py
+icmp.py
+udp.py
+rc1_pcap.py
+leeme.txt
+
+Comentarios al profesor: Ninguno. Se entregan únicamente los archivos solicitados en el enunciado y la práctica ha sido implementada y validada en su totalidad.
+
+
+Fichero leeme.txt bien explicado: Realizado. Se detallan los autores, los archivos entregados y la validación de cada criterio de evaluación conforme al enunciado.
+Inicialización del nivel IP y registro de protocolos superiores: Realizado. Se comprobó ejecutando practica3.py en Mininet que initIP inicializa correctamente el nivel ARP, obtiene la IP propia, MTU, máscara de red y gateway por defecto de la interfaz, inicializa el IPID con el número de pareja (4) y registra process_IP_datagram para el Ethertype 0x0800, mientras que initICMP e initUDP registran los protocolos 1 y 17.
+Envío de datagramas IP y encaminamiento según máscara de red: Realizado. Se verificó con Wireshark en Mininet que sendIPDatagram construye la cabecera IP con sus campos y checksum correctos, resuelve la MAC de destino directamente vía ARP si la IP está en la misma subred o la del gateway por defecto en caso contrario, envía la trama con Ethertype 0x0800 e incrementa el IPID tras cada datagrama.
+Fragmentación IP de datagramas superiores a la MTU: Realizado. Se comprobó en Mininet enviando mensajes con --icmpsize y --dataFile de tamaño superior a la MTU de la interfaz; se verificó en Wireshark que el datagrama se divide en fragmentos múltiplos de 8 bytes manteniendo el mismo IPID y ajustando correctamente la bandera MF y el campo offset.
+Inclusión de opciones en la cabecera IP: Realizado. Se validó ejecutando practica3.py con el parámetro --addOptions y capturando el tráfico con Wireshark; se comprobó que la cabecera IP incluye la opción Record Route (longitud de cabecera ampliada con relleno a múltiplo de 4 bytes) y checksum recalculado correctamente.
+Recepción y procesamiento de datagramas IP: Realizado. Se comprobó en Mininet con --debug activo que process_IP_datagram valida el checksum de la cabecera, registra por depuración los campos principales (longitud de cabecera, ToS, IPID, DF, MF, offset, TTL, protocolo e IPs), descarta fragmentos con offset distinto de cero y entrega el payload al callback correspondiente según el protocolo.
+Envío y recepción de mensajes ICMP y cálculo de RTT: Realizado. Se validó en Mininet enviando pings entre hosts con la opción '1'; se comprobó en Wireshark el intercambio de Echo Request (tipo 8) y Echo Reply (tipo 0) con checksum ICMP correcto, el rebote automático del payload recibido y el cálculo del RTT estimado por consola usando las marcas temporales protegidas con timeLock.
+Envío y recepción de datagramas UDP: Realizado. Se comprobó en Mininet y Wireshark enviando datagramas con la opción '2' (tanto con el payload DNS por defecto como con --dataFile); se verificó que sendUDPDatagram asigna un puerto origen libre mediante getUDPSourcePort y checksum a 0, y que el receptor registra en --debug el puerto origen, puerto destino y los datos recibidos.
