@@ -261,8 +261,8 @@ def sendIPDatagram(dstIP,data,protocol):
         return False
 
     ver_ihl = (4 << 4) | ihl
-    tos = 0
-    ttl = 64  
+    tos = 1
+    ttl = 40  
     offset = 0
     while offset < len(data) or (len(data) == 0 and offset == 0):
         chunk = data[offset : offset + frag_size]
